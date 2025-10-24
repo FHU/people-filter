@@ -1,5 +1,5 @@
 // App.tsx
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -123,6 +123,26 @@ export default function App() {
       isMounted = false;
     };
   }, []);
+
+
+  const q = query.trimEnd().toLowerCase()
+  const filtered = students.filter((person) => {
+      return person.firstName.toLowerCase().includes(q) || 
+              person.lastName.toLowerCase().includes(q)
+    }
+  )
+
+  const filteredWithMemoization = useMemo( ()=> {
+    const q = query.trimEnd().toLowerCase()
+
+    if(!q) return students
+
+    return students.filter((person) => {
+      return person.firstName.toLowerCase().includes(q) || 
+              person.lastName.toLowerCase().includes(q)
+    }
+  )
+  }, [query, students])
 
   const renderItem = ({ item }: { item: Student }) => {
     return (
