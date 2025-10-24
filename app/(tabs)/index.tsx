@@ -1,98 +1,209 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+// App.tsx
+import React, { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { SafeAreaView } from "react-native-safe-area-context";
 
-export default function HomeScreen() {
+// Replace this with your own API endpoint that returns JSON in the shape shown below.
+// For demo purposes, we'll try to fetch this URL and fall back to local data if it fails.
+const STUDENTS_URL = "https://example.com/api/students";
+
+type Student = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  classification: "Freshman" | "Sophomore" | "Junior" | "Senior" | string;
+  socialClub: string;
+  major: string;
+};
+
+// Fallback data used if fetch fails (or while you don’t have an API wired up).
+const FALLBACK_STUDENTS: Student[] = [
+  {
+    id: "1",
+    firstName: "Robert",
+    lastName: "Smith",
+    classification: "Sophomore",
+    socialClub: "XBX",
+    major: "Computer Science - IS",
+  },
+  {
+    id: "2",
+    firstName: "Dillon",
+    lastName: "Daughrity",
+    classification: "Junior",
+    socialClub: "XBX",
+    major: "Computer Science - SD",
+  },
+  {
+    id: "3",
+    firstName: "Emily",
+    lastName: "Taylor",
+    classification: "Senior",
+    socialClub: "(none)",
+    major: "IDD-Developer",
+  },
+  {
+    id: "4",
+    firstName: "Caleb",
+    lastName: "Todd",
+    classification: "Junior",
+    socialClub: "EP",
+    major: "Computer Science, Cybersecurity",
+  },
+  {
+    id: "5",
+    firstName: "Izzie",
+    lastName: "Polania",
+    classification: "Junior",
+    socialClub: "OX",
+    major: "IDD, Photography",
+  },
+  {
+    id: "6",
+    firstName: "Ella",
+    lastName: "Wright",
+    classification: "Junior",
+    socialClub: "PKA",
+    major: "Computer Science",
+  },
+];
+
+export default function App() {
+  const [students, setStudents] = useState<Student[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function load() {
+      try {
+        setLoading(true);
+        setErrorMsg(null);
+
+        // Expecting JSON: Student[]
+        // Example server response:
+        // [
+        //   { "id":"1","firstName":"Ava","lastName":"Nguyen","classification":"Sophomore","socialClub":"Robotics Club","major":"Computer Science" }
+        // ]
+        const res = await fetch(STUDENTS_URL, { method: "GET" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = (await res.json()) as Student[];
+
+        if (isMounted) {
+          setStudents(json);
+        }
+      } catch (e: any) {
+        // Fallback to local data so the example still works
+        if (isMounted) {
+          setErrorMsg(
+            `Using fallback data (fetch failed: ${
+              e?.message ?? "unknown error"
+            })`
+          );
+          setStudents(FALLBACK_STUDENTS);
+        }
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const renderItem = ({ item }: { item: Student }) => {
+    return (
+      <View style={styles.card}>
+        <Text style={styles.name}>
+          {item.firstName} {item.lastName}
+        </Text>
+        <Text style={styles.meta}>
+          {item.classification} • {item.major}
+        </Text>
+        <Text style={styles.club}>Social club: {item.socialClub}</Text>
+      </View>
+    );
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" />
+      <Text style={styles.title}>College Students</Text>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      <TextInput
+        placeholder="Search by first or last name..."
+        value={query}
+        onChangeText={setQuery}
+        autoCapitalize="none"
+        autoCorrect={false}
+        style={styles.search}
+        clearButtonMode="while-editing"
+      />
+
+      {loading ? (
+        <View style={styles.loadingWrap}>
+          <ActivityIndicator size="large" />
+          <Text style={styles.loadingText}>Loading students…</Text>
+        </View>
+      ) : (
+        <>
+          {errorMsg ? <Text style={styles.error}>{errorMsg}</Text> : null}
+          <FlatList
+            data={filtered}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            ItemSeparatorComponent={() => <View style={styles.separator} />}
+            ListEmptyComponent={
+              <View style={styles.emptyWrap}>
+                <Text style={styles.emptyText}>
+                  No students match “{query}”.
+                </Text>
+              </View>
+            }
+            contentContainerStyle={
+              filtered.length === 0 ? { flex: 1 } : undefined
+            }
+            keyboardShouldPersistTaps="handled"
+          />
+        </>
+      )}
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: { flex: 1, backgroundColor: "#fff", padding: 16 },
+  title: { fontSize: 22, fontWeight: "700", marginBottom: 12 },
+  search: {
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+    fontSize: 16,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
+  loadingWrap: { flexDirection: "column", alignItems: "center", marginTop: 32 },
+  loadingText: { marginTop: 8, color: "#555" },
+  error: { marginBottom: 8, color: "#c00" },
+  card: { paddingVertical: 12, paddingHorizontal: 8 },
+  name: { fontSize: 18, fontWeight: "600" },
+  meta: { marginTop: 2, color: "#444" },
+  club: { marginTop: 2, color: "#666" },
+  separator: { height: 1, backgroundColor: "#eee" },
+  emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center" },
+  emptyText: { color: "#666" },
 });
